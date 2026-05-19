@@ -1,0 +1,385 @@
+/* ============================================================
+   低延迟目标检测 · Web UI 样式
+   ============================================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-primary: #0d0d1a;
+    --bg-secondary: #16162a;
+    --bg-card: #1e1e3a;
+    --text-primary: #e0e0f0;
+    --text-secondary: #9090b0;
+    --accent: #4fc3f7;
+    --accent2: #ff5722;
+    --green: #4caf50;
+    --red: #f44336;
+    --orange: #ff9800;
+    --border: #2a2a4a;
+}
+
+body {
+    font-family: 'Segoe UI', 'Roboto Mono', monospace;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* 头部 */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid var(--border);
+}
+
+header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.status-bar {
+    display: flex;
+    gap: 10px;
+}
+
+.badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+}
+
+.badge-ok { color: var(--green); border-color: var(--green); }
+.badge-err { color: var(--red); border-color: var(--red); }
+.badge-warn { color: var(--orange); border-color: var(--orange); }
+
+/* 面板网格 */
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+}
+
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.card h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dry-run-label {
+    font-size: 0.7rem;
+    color: var(--orange);
+    font-weight: 400;
+}
+
+/* 指标网格 */
+.metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.metric {
+    display: flex;
+    flex-direction: column;
+}
+
+.metric-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.metric-value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-family: 'Roboto Mono', monospace;
+    color: var(--text-primary);
+}
+
+.metric-value.highlight {
+    font-size: 1.5rem;
+    color: var(--accent2);
+}
+
+/* 十字准星 */
+.crosshair-container {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+}
+
+#crosshair-canvas {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    max-width: 100%;
+}
+
+/* 参数面板 */
+.param-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.param {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.param label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.param input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 6px;
+}
+
+.param span {
+    font-size: 0.75rem;
+    color: var(--text-primary);
+    font-family: 'Roboto Mono', monospace;
+}
+
+.btn {
+    padding: 8px 20px;
+    background: var(--accent);
+    color: var(--bg-primary);
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn:hover {
+    background: #81d4fa;
+}
+
+.param-status {
+    margin-left: 10px;
+    font-size: 0.8rem;
+}
+
+/* 日志 */
+.log-card {
+    grid-column: 1 / -1;
+}
+
+.log-container {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 0.8rem;
+    font-family: 'Roboto Mono', monospace;
+}
+
+.log-entry {
+    padding: 2px 0;
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+    header {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+}
+
+/* ── UDP 推流地址卡片 ── */
+.udp-card {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #1a1a3a 0%, #1e2a3e 100%);
+    border-color: #3a5a7a;
+}
+
+.udp-url-box {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 10px 0;
+}
+
+.udp-url {
+    flex: 1;
+    background: #0a0a1a;
+    color: #4fc3f7;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    font-family: 'Roboto Mono', monospace;
+    word-break: break-all;
+    cursor: pointer;
+    user-select: all;
+    border: 1px solid #2a4a6a;
+}
+
+.udp-url:hover {
+    border-color: #4fc3f7;
+}
+
+.btn-copy {
+    padding: 10px 18px;
+    white-space: nowrap;
+    font-size: 0.85rem;
+}
+
+.udp-meta {
+    display: flex;
+    gap: 20px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-top: 6px;
+}
+
+.udp-meta strong {
+    color: var(--text-primary);
+}
+
+.copy-toast {
+    margin-top: 8px;
+    padding: 6px 12px;
+    background: #1b5e20;
+    color: #a5d6a7;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    display: inline-block;
+}
+
+.copy-hint {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+/* ── 实时帧预览 ── */
+.preview-card {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
+}
+
+.preview-container {
+    position: relative;
+    width: 100%;
+    max-height: 420px;
+    overflow: hidden;
+    background: #000;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    max-height: 420px;
+}
+
+.preview-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.7);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.preview-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 0.8rem;
+}
+
+.toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.toggle-label input[type="checkbox"] {
+    accent-color: var(--accent);
+}
+
+.preview-info {
+    color: var(--text-secondary);
+}
+
+.preview-info strong {
+    color: var(--accent);
+}
+
+.fps-indicator {
+    font-size: 0.7rem;
+    color: var(--accent);
+    font-family: 'Roboto Mono', monospace;
+}
+
+/* ── 接收器面板 ── */
+.receiver-card {
+    border-left: 3px solid #3a5a7a;
+}
+
+.rec-error {
+    margin-top: 8px;
+    padding: 6px 10px;
+    background: rgba(244, 67, 54, 0.15);
+    border: 1px solid rgba(244, 67, 54, 0.3);
+    border-radius: 4px;
+    color: #f44336;
+    font-size: 0.75rem;
+    font-family: 'Roboto Mono', monospace;
+    word-break: break-all;
+}

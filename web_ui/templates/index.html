@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>低延迟目标检测 · 调试面板</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header>
+            <h1>🎯 低延迟视觉目标检测</h1>
+            <div class="status-bar">
+                <span id="pipeline-status" class="badge">● 等待启动</span>
+                <span id="backend-badge" class="badge">Hailo AI HAT</span>
+                <span id="dry-run-badge" class="badge badge-warn">DRY RUN</span>
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <!-- UDP 推流地址 -->
+            <div class="card udp-card">
+                <h2>📡 OBS 推流地址 <span class="copy-hint">（点击复制）</span></h2>
+                <div class="udp-url-box">
+                    <code id="udp-url" class="udp-url">加载中...</code>
+                    <button id="btn-copy-udp" class="btn btn-copy">📋 复制</button>
+                </div>
+                <div class="udp-meta">
+                    <span>OBS 分辨率: <strong id="udp-obs-res">--</strong></span>
+                    <span>FPS: <strong id="udp-obs-fps">--</strong></span>
+                    <span>编码: <strong id="udp-obs-codec">MJPEG</strong></span>
+                    <span>接收格式: <strong id="udp-input-fmt">--</strong></span>
+                </div>
+                <div id="copy-toast" class="copy-toast" style="display:none;">✅ 已复制到剪贴板</div>
+            </div>
+
+            <!-- 实时帧预览 -->
+            <div class="card preview-card">
+                <h2>📷 实时预览 <span class="fps-indicator" id="preview-fps">-- fps</span></h2>
+                <div class="preview-container">
+                    <img id="frame-preview" src="" alt="等待视频流..." class="preview-img">
+                    <div class="preview-overlay" id="preview-overlay">
+                        <span id="preview-status">等待数据...</span>
+                    </div>
+                </div>
+                <div class="preview-controls">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="preview-toggle" checked> 启用预览
+                    </label>
+                    <span class="preview-info">age: <strong id="preview-age">--</strong>ms</span>
+                </div>
+            </div>
+
+            <!-- 性能 -->
+            <div class="card">
+                <h2>⚡ 性能</h2>
+                <div class="metric-grid">
+                    <div class="metric"><span class="metric-label">接收FPS</span><span id="metric-recv-fps" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">推理FPS</span><span id="metric-inf-fps" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">推理耗时</span><span id="metric-inference" class="metric-value">-- ms</span></div>
+                    <div class="metric"><span class="metric-label">帧龄</span><span id="metric-frame-age" class="metric-value" style="color:#ff9800">-- ms</span></div>
+                    <div class="metric"><span class="metric-label">引擎FPS</span><span id="metric-engine-fps" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">丢帧</span><span id="metric-dropped" class="metric-value">--</span></div>
+                </div>
+            </div>
+
+            <!-- UDP 接收器 -->
+            <div class="card receiver-card">
+                <h2>📶 UDP 接收器</h2>
+                <div class="metric-grid">
+                    <div class="metric"><span class="metric-label">连接</span><span id="metric-rec-conn" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">接收帧数</span><span id="metric-rec-frames" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">接收FPS</span><span id="metric-rec-rfps" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">流量</span><span id="metric-rec-mb" class="metric-value">-- MB</span></div>
+                    <div class="metric"><span class="metric-label">丢帧</span><span id="metric-rec-drop" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">重连次数</span><span id="metric-rec-recon" class="metric-value">--</span></div>
+                </div>
+                <div id="rec-error" class="rec-error" style="display:none;"></div>
+            </div>
+
+            <!-- 检测 -->
+            <div class="card">
+                <h2>🔍 检测</h2>
+                <div class="metric-grid">
+                    <div class="metric"><span class="metric-label">Enemy</span><span id="metric-enemy" class="metric-value" style="color:#ff5722">--</span></div>
+                    <div class="metric"><span class="metric-label">Ally</span><span id="metric-ally" class="metric-value" style="color:#4caf50">--</span></div>
+                    <div class="metric"><span class="metric-label">目标状态</span><span id="metric-target-status" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">目标类</span><span id="metric-target-class" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">目标X</span><span id="metric-target-x" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">目标Y</span><span id="metric-target-y" class="metric-value">--</span></div>
+                </div>
+            </div>
+
+            <!-- 控制输出 + 准星 -->
+            <div class="card">
+                <h2>🕹️ 控制输出 <span class="dry-run-label">(DRY RUN)</span></h2>
+                <div class="metric-grid">
+                    <div class="metric"><span class="metric-label">move_x</span><span id="metric-move-x" class="metric-value highlight">--</span></div>
+                    <div class="metric"><span class="metric-label">move_y</span><span id="metric-move-y" class="metric-value highlight">--</span></div>
+                    <div class="metric"><span class="metric-label">EMA X</span><span id="metric-ema-x" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">EMA Y</span><span id="metric-ema-y" class="metric-value">--</span></div>
+                </div>
+                <div class="crosshair-container">
+                    <canvas id="crosshair-canvas" width="320" height="240"></canvas>
+                </div>
+            </div>
+
+            <!-- 推理参数 -->
+            <div class="card">
+                <h2>🎛️ 推理参数</h2>
+                <div class="param-grid">
+                    <div class="param"><label>置信度阈值</label><input type="range" id="param-conf" min="0.1" max="0.9" step="0.05" value="0.5"><span id="param-conf-val">0.50</span></div>
+                    <div class="param"><label>NMS IoU</label><input type="range" id="param-nms" min="0.1" max="0.9" step="0.05" value="0.45"><span id="param-nms-val">0.45</span></div>
+                    <div class="param"><label>推理跳帧</label><input type="range" id="param-inf-skip" min="1" max="5" step="1" value="1"><span id="param-inf-skip-val">1</span></div>
+                </div>
+                <button id="btn-apply-infer" class="btn">应用推理参数</button>
+            </div>
+
+            <!-- 控制参数 -->
+            <div class="card">
+                <h2>🎮 控制参数</h2>
+                <div class="param-grid">
+                    <div class="param"><label>死区 X</label><input type="range" id="param-deadzone-x" min="0" max="50" step="1" value="8"><span id="param-deadzone-x-val">8</span></div>
+                    <div class="param"><label>死区 Y</label><input type="range" id="param-deadzone-y" min="0" max="50" step="1" value="8"><span id="param-deadzone-y-val">8</span></div>
+                    <div class="param"><label>增益 X</label><input type="range" id="param-gain-x" min="0.1" max="3.0" step="0.1" value="0.8"><span id="param-gain-x-val">0.8</span></div>
+                    <div class="param"><label>增益 Y</label><input type="range" id="param-gain-y" min="0.1" max="3.0" step="0.1" value="0.8"><span id="param-gain-y-val">0.8</span></div>
+                    <div class="param"><label>EMA Alpha</label><input type="range" id="param-ema-alpha" min="0.05" max="0.95" step="0.05" value="0.45"><span id="param-ema-alpha-val">0.45</span></div>
+                    <div class="param"><label>PID Kp</label><input type="range" id="param-pid-kp" min="0" max="1.0" step="0.05" value="0.15"><span id="param-pid-kp-val">0.15</span></div>
+                    <div class="param"><label>丢失衰减</label><input type="range" id="param-lost-decay" min="0" max="1.0" step="0.05" value="0.70"><span id="param-lost-decay-val">0.70</span></div>
+                </div>
+                <button id="btn-apply-ctrl" class="btn">应用控制参数</button>
+                <span id="param-status" class="param-status"></span>
+            </div>
+
+            <!-- 帧缓冲 -->
+            <div class="card">
+                <h2>📦 帧缓冲</h2>
+                <div class="metric-grid">
+                    <div class="metric"><span class="metric-label">接收帧数</span><span id="metric-frames-total" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">有帧</span><span id="metric-has-frame" class="metric-value">--</span></div>
+                    <div class="metric"><span class="metric-label">缓冲丢帧</span><span id="metric-buf-drop" class="metric-value">--</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 日志 -->
+        <div class="card log-card">
+            <h2>📋 实时日志</h2>
+            <div id="log-container" class="log-container"><div class="log-entry">等待管道启动...</div></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // UDP URL 加载与复制
+        // ============================================================
+        async function loadUDPUrl() {
+            try {
+                const resp = await fetch("/api/udp_url");
+                const data = await resp.json();
+                document.getElementById("udp-url").textContent = data.url;
+                document.getElementById("udp-obs-res").textContent = data.obs_resolution;
+                document.getElementById("udp-obs-fps").textContent = data.obs_fps;
+                document.getElementById("udp-obs-codec").textContent = (data.codec || "MJPEG").toUpperCase();
+            } catch (e) {
+                document.getElementById("udp-url").textContent = "无法获取地址";
+            }
+        }
+        loadUDPUrl();
+
+        document.getElementById("btn-copy-udp").addEventListener("click", () => {
+            const url = document.getElementById("udp-url").textContent;
+            navigator.clipboard.writeText(url).then(() => {
+                const toast = document.getElementById("copy-toast");
+                toast.style.display = "block";
+                setTimeout(() => { toast.style.display = "none"; }, 2000);
+            }).catch(() => {
+                const ta = document.createElement("textarea");
+                ta.value = url; ta.style.position = "fixed"; ta.style.left = "-9999px";
+                document.body.appendChild(ta); ta.select();
+                document.execCommand("copy"); document.body.removeChild(ta);
+                const toast = document.getElementById("copy-toast");
+                toast.style.display = "block";
+                setTimeout(() => { toast.style.display = "none"; }, 2000);
+            });
+        });
+
+        // ============================================================
+        // SSE 实时数据
+        // ============================================================
+        const evtSource = new EventSource("/api/stream");
+        let stateData = null;
+        evtSource.onmessage = function(event) {
+            try { stateData = JSON.parse(event.data); updateUI(stateData); }
+            catch (e) { console.error("SSE parse:", e); }
+        };
+        evtSource.onerror = () => console.warn("SSE disconnected, retrying...");
+
+        // ============================================================
+        // 帧预览轮询 (~20fps)
+        // ============================================================
+        let previewTimer = null, previewFpsCounter = 0, previewFpsTime = Date.now();
+
+        function startPreview() {
+            if (previewTimer) return;
+            refreshPreview();
+            previewTimer = setInterval(refreshPreview, 50);
+        }
+        function stopPreview() {
+            if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+        }
+        function refreshPreview() {
+            const img = document.getElementById("frame-preview");
+            const overlay = document.getElementById("preview-overlay");
+            img.src = "/api/frame?" + Date.now();
+            img.onload = () => {
+                overlay.style.display = "none";
+                previewFpsCounter++;
+                const now = Date.now();
+                if (now - previewFpsTime >= 1000) {
+                    document.getElementById("preview-fps").textContent = previewFpsCounter + " fps";
+                    previewFpsCounter = 0; previewFpsTime = now;
+                }
+            };
+            img.onerror = () => { overlay.style.display = "flex"; };
+        }
+        document.getElementById("preview-toggle").addEventListener("change", function() {
+            this.checked ? startPreview() : stopPreview();
+        });
+        startPreview();
+
+        // ============================================================
+        // UI 更新
+        // ============================================================
+        function updateUI(data) {
+            const p = data.pipeline || {}, e = data.engine || {}, c = data.control || {};
+            const fb = data.frame_store || {}, cfg = data.config || {}, recv = data.receiver || {};
+
+            // 状态
+            const statusEl = document.getElementById("pipeline-status");
+            if (p.running) { statusEl.textContent = "● 运行中"; statusEl.className = "badge badge-ok"; }
+            else { statusEl.textContent = "● 已停止"; statusEl.className = "badge badge-err"; }
+            document.getElementById("backend-badge").textContent = cfg.use_cpu_backend ? "CPU (debug)" : "Hailo AI HAT";
+            document.getElementById("dry-run-badge").style.display = cfg.dry_run ? "" : "none";
+
+            // 接收器
+            const connEl = document.getElementById("metric-rec-conn");
+            connEl.textContent = recv.connected ? "✅ 已连接" : "❌ 断开";
+            connEl.style.color = recv.connected ? "#4caf50" : "#f44336";
+            document.getElementById("metric-rec-frames").textContent = recv.frames_read != null ? recv.frames_read : "--";
+            document.getElementById("metric-rec-rfps").textContent = recv.receive_fps != null ? recv.receive_fps : "--";
+            document.getElementById("metric-rec-mb").textContent = recv.bytes_read_mb != null ? recv.bytes_read_mb + " MB" : "-- MB";
+            document.getElementById("metric-rec-drop").textContent = recv.frames_dropped != null ? recv.frames_dropped : "--";
+            document.getElementById("metric-rec-recon").textContent = recv.reconnect_count != null ? recv.reconnect_count : "--";
+            const recErr = document.getElementById("rec-error");
+            if (recv.last_error) { recErr.style.display = "block"; recErr.textContent = "⚠ " + recv.last_error; }
+            else { recErr.style.display = "none"; }
+
+            // 性能
+            document.getElementById("metric-recv-fps").textContent = p.receive_fps || "--";
+            document.getElementById("metric-inf-fps").textContent = p.inference_fps || "--";
+            document.getElementById("metric-inference").textContent = p.inference_ms ? p.inference_ms.toFixed(1) + " ms" : "-- ms";
+            const ageEl = document.getElementById("metric-frame-age");
+            const ageVal = p.frame_age_ms || p.avg_frame_age_ms || 0;
+            ageEl.textContent = ageVal ? ageVal.toFixed(1) + " ms" : "-- ms";
+            ageEl.style.color = ageVal > 80 ? "#f44336" : ageVal > 40 ? "#ff9800" : "#4caf50";
+            document.getElementById("metric-engine-fps").textContent = e.effective_fps || "--";
+            document.getElementById("metric-dropped").textContent = (fb.dropped_in_buffer || 0) + (p.frames_skipped || 0);
+            document.getElementById("preview-age").textContent = ageVal ? ageVal.toFixed(0) : "--";
+
+            // 检测
+            document.getElementById("metric-enemy").textContent = p.enemy_count != null ? p.enemy_count : "--";
+            document.getElementById("metric-ally").textContent = p.ally_count != null ? p.ally_count : "--";
+            const tsEl = document.getElementById("metric-target-status");
+            if (p.target_detected) { tsEl.textContent = "🎯 锁定"; tsEl.style.color = "#4caf50"; }
+            else { tsEl.textContent = "🔍 搜索中"; tsEl.style.color = "#ff9800"; }
+            document.getElementById("metric-target-class").textContent = p.target_class || "--";
+            document.getElementById("metric-target-x").textContent = p.target_x != null ? p.target_x.toFixed(1) : "--";
+            document.getElementById("metric-target-y").textContent = p.target_y != null ? p.target_y.toFixed(1) : "--";
+
+            // 控制
+            const mxEl = document.getElementById("metric-move-x"), myEl = document.getElementById("metric-move-y");
+            mxEl.textContent = p.move_x != null ? p.move_x.toFixed(4) : "--";
+            myEl.textContent = p.move_y != null ? p.move_y.toFixed(4) : "--";
+            mxEl.style.color = Math.abs(p.move_x || 0) > 0.01 ? "#ff5722" : "#888";
+            myEl.style.color = Math.abs(p.move_y || 0) > 0.01 ? "#ff5722" : "#888";
+            document.getElementById("metric-ema-x").textContent = c.ema_x != null ? c.ema_x.toFixed(4) : "--";
+            document.getElementById("metric-ema-y").textContent = c.ema_y != null ? c.ema_y.toFixed(4) : "--";
+
+            // 帧缓冲
+            document.getElementById("metric-frames-total").textContent = fb.total_received != null ? fb.total_received : "--";
+            document.getElementById("metric-has-frame").textContent = fb.has_frame ? "✅" : "❌";
+            document.getElementById("metric-buf-drop").textContent = fb.dropped_in_buffer != null ? fb.dropped_in_buffer : "--";
+            document.getElementById("udp-input-fmt").textContent = (recv.connected ? "✅ " : "⏳ ") + (cfg.stream_url || "--");
+
+            drawCrosshair(p);
+            updateLog(data);
+        }
+
+        // ============================================================
+        // 十字准星
+        // ============================================================
+        function drawCrosshair(p) {
+            const cv = document.getElementById("crosshair-canvas"), ctx = cv.getContext("2d");
+            const w = cv.width, h = cv.height;
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = "#1a1a2e"; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = "#2a2a4a"; ctx.lineWidth = 0.5;
+            for (let i = 0; i < w; i += 40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); }
+            for (let i = 0; i < h; i += 40) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke(); }
+            const cx = w / 2, cy = h / 2;
+            ctx.strokeStyle = "#555"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+            if (p.target_detected && p.target_x != null) {
+                const tx = (p.target_x / 640) * w, ty = (p.target_y / 480) * h;
+                ctx.fillStyle = "#ff5722"; ctx.beginPath(); ctx.arc(tx, ty, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = "#ff5722"; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(tx - 15, ty); ctx.lineTo(tx + 15, ty);
+                ctx.moveTo(tx, ty - 15); ctx.lineTo(tx, ty + 15); ctx.stroke();
+            }
+            if (p.move_x != null) {
+                const dx = p.move_x * 50, dy = p.move_y * 50;
+                if (Math.sqrt(dx * dx + dy * dy) > 0.5) {
+                    ctx.strokeStyle = "#4caf50"; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
+                    const an = Math.atan2(dy, dx), al = 8;
+                    ctx.fillStyle = "#4caf50";
+                    ctx.beginPath(); ctx.moveTo(cx + dx, cy + dy);
+                    ctx.lineTo(cx + dx - al * Math.cos(an - 0.6), cy + dy - al * Math.sin(an - 0.6));
+                    ctx.lineTo(cx + dx - al * Math.cos(an + 0.6), cy + dy - al * Math.sin(an + 0.6));
+                    ctx.fill();
+                }
+            }
+        }
+
+        // ============================================================
+        // 日志
+        // ============================================================
+        let logLines = [];
+        function updateLog(data) {
+            const p = data.pipeline || {}, now = new Date().toLocaleTimeString();
+            const age = p.frame_age_ms || 0, ageWarn = age > 80 ? " ⚠HIGH" : "";
+            let msg;
+            if (p.target_detected) msg = `🎯 ${p.target_class||'Enemy'} | move=(${(p.move_x||0).toFixed(2)},${(p.move_y||0).toFixed(2)}) | age=${age.toFixed(0)}ms${ageWarn}`;
+            else if (p.enemy_count > 0) msg = `🔍 ${p.enemy_count} Enemy | age=${age.toFixed(0)}ms`;
+            else if (p.ally_count > 0) msg = `👥 ${p.ally_count} Ally | age=${age.toFixed(0)}ms`;
+            else msg = `⏳ 等待... | recv=${p.receive_fps||0}fps | conn=${p.receiver_connected?'✓':'✗'}`;
+            logLines.unshift(`[${now}] ${msg}`);
+            if (logLines.length > 50) logLines.pop();
+            document.getElementById("log-container").innerHTML = logLines.map(l => `<div class="log-entry">${l}</div>`).join("");
+        }
+
+        // ============================================================
+        // 参数应用
+        // ============================================================
+        document.querySelectorAll(".param input[type=range]").forEach(s => {
+            document.getElementById(s.id + "-val") &&
+            s.addEventListener("input", () => { document.getElementById(s.id + "-val").textContent = parseFloat(s.value).toFixed(2); });
+        });
+
+        document.getElementById("btn-apply-infer").addEventListener("click", () => apply({
+            "hailo__confidence_threshold": parseFloat(document.getElementById("param-conf").value),
+            "hailo__nms_iou_threshold": parseFloat(document.getElementById("param-nms").value),
+            "hailo__inference_skip": parseInt(document.getElementById("param-inf-skip").value),
+        }));
+        document.getElementById("btn-apply-ctrl").addEventListener("click", () => apply({
+            "control__deadzone_x": parseInt(document.getElementById("param-deadzone-x").value),
+            "control__deadzone_y": parseInt(document.getElementById("param-deadzone-y").value),
+            "control__aim_gain_x": parseFloat(document.getElementById("param-gain-x").value),
+            "control__aim_gain_y": parseFloat(document.getElementById("param-gain-y").value),
+            "control__ema_alpha": parseFloat(document.getElementById("param-ema-alpha").value),
+            "control__pid_kp": parseFloat(document.getElementById("param-pid-kp").value),
+            "control__lost_target_decay": parseFloat(document.getElementById("param-lost-decay").value),
+        }));
+
+        async function apply(params) {
+            try {
+                const resp = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) });
+                const result = await resp.json();
+                const st = document.getElementById("param-status");
+                st.textContent = resp.ok ? "✅ 已应用" : "❌ " + (result.error || "错误");
+                st.style.color = resp.ok ? "#4caf50" : "#f44336";
+                setTimeout(() => { st.textContent = ""; }, 3000);
+            } catch (e) { const st = document.getElementById("param-status"); st.textContent = "❌ 网络错误"; st.style.color = "#f44336"; }
+        }
+
+        // ============================================================
+        // 键盘 WASD 微调增益
+        // ============================================================
+        document.addEventListener("keydown", (e) => {
+            if (e.target.tagName === "INPUT") return;
+            const step = e.shiftKey ? 0.1 : 0.05;
+            const map = { w: ["param-gain-y", step], s: ["param-gain-y", -step], a: ["param-gain-x", -step], d: ["param-gain-x", step] };
+            const act = map[e.key.toLowerCase()];
+            if (act) {
+                const s = document.getElementById(act[0]);
+                s.value = Math.max(0.1, Math.min(3, parseFloat(s.value) + act[1]));
+                document.getElementById(act[0] + "-val").textContent = parseFloat(s.value).toFixed(2);
+            }
+        });
+    </script>
+</body>
+</html>

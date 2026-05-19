@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+*.egg
+PIPFILE.lock
+poetry.lock
+
+# 调试帧
+debug_frames/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 环境
+.env
+.env.local
+*.key
+*.pem
+
+# 模型（HEF 已在 models/ 中，忽略其他）
+models/*.hef
+*.onnx
+*.tflite
+*.engine
+
+# 日志
+*.log
+
+# 临时文件
+/tmp/
+*.tmp
+*.raw
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
